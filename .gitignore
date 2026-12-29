@@ -1,37 +1,9 @@
-# Python bytecode and tool caches
 __pycache__/
 *.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.ipynb_checkpoints/
-
-# Local Python environments
-.venv/
-venv/
-env/
-
-# Local environment settings (keep examples)
-.env
-.env.*
-!.env.example
-!.env.template
-
-# Local datasets; keep README, metadata and small samples trackable
-/输入图片/本地数据/
-
-# Generated experiment outputs; keep directory documentation
-/输出/*
-!/输出/.gitkeep
-
-# Local IDE state
-.idea/
-.vscode/
-
-# OS and editor temporary files
+*$py.class
 .DS_Store
 Thumbs.db
-Desktop.ini
-*.swp
-*.swo
-*~
+.venv/
+.pytest_cache/
+outputs/*
+!outputs/.gitkeep

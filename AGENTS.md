@@ -1,19 +1,35 @@
-# 项目协作约定
+# Weak-Light-Toolkit Rules
 
-- 项目只围绕“输入图片 → 程序 → 输出”组织。根目录说明仅保留本文件和 README.md。
-- 每种方法放在“程序/方法名”中。不要恢复原四类目录，不新增网页、汇报、评分模块，除非用户要求。
-- 保留现有可运行算法。数学实现各自独立，只共用必要读写代码。使用中文注释。
-- 原图只读。数据生成由独立上游项目负责。演示图片没有完整真值，不作检测性能证明。
-- 从项目根运行命令，相对输入输出路径以工作目录为准。
-- 输出保存到“输出/方法名/运行_*”；每次新建唯一目录，不覆盖历史结果。
-- 计算保存float64源灰度。RGB权重为0.299R+0.587G+0.114B；可选缩放不是逐值无损。
-- 坐标为从0开始的(row,column)；Patch的center-x/y为(column,row)。
-- NPY/NPZ用于计算，PNG用于预览；不能用独立归一化PNG比较亮度或重构误差。
-- 小波默认四层B3、D1权重0.5。改变核与改变权重是不同操作，不混为同一实验。
-- 可加重构不代表分量有语义，也不证明BEMD收敛；feature_score只是响应，enhanced只是说明性后处理。
-- 修改后同步README的入口和参数。无需恢复旧code_review.md等文档。
-- 修改算法需验证重构不变量和边界；移动目录需检查导入、CLI与默认输出路径。
-- 回归：python -m unittest 程序.检查.test_regressions -v
-- 语法：python -m compileall -q 程序；差异：git diff --check。
-- 不提交、不推送、不安装全局依赖，除非用户要求。保留已有未提交改动和项目外归档。
-- 表达用短句、明确参数和局限，不把本图选参写成普遍最优。
+## Scope & Public Boundary
+
+- This repository is the **public** weak-light infrastructure toolkit combining:
+  - `scene_generator/` — deterministic YAML-driven synthetic scene & sensor noise generator.
+  - `decomposition/` — classical image decomposition methods (wavelet, SVD, PCA, LRSD, FFT/BEMD, patch tensor, Hankel lifting/Tucker/CP).
+- Keep private detection algorithms, experimental logs, personal paths, credentials, and unpublished real-camera captures out of this repository.
+
+## Scene Generator Invariants (`scene_generator/`)
+
+- All generated arrays are `float32` with shape `[T, H, W]` (currently `T = 1`).
+- Always preserve `clean == signal + background`. Sensor noise mechanisms modify only `observed`.
+- `experiment.seed` is the sole user-facing master seed. Each noise mechanism uses its registered integer `RandomStream` via `rng.make_rng`; never share mutable RNGs or reorder/reuse stream IDs.
+- Keep `docs/config-reference.md` aligned with `scene_generator/config.py`.
+- Preserve internal dataset export filenames (`数组/`, `标注/`, `T_光斑真值.tif`, `D_混合图像.tif`, etc.) unless breaking downstream compatibility is explicitly approved.
+
+## Decomposition Invariants (`decomposition/`)
+
+- Keep each method's mathematical implementation independent; share only lightweight I/O helpers (`decomposition/io_utils.py`, `decomposition/hankel_lifting/tensor_lifting.py`).
+- Compute in `float64` grayscale (`0.299R + 0.587G + 0.114B`). Coordinates are 0-based `(row, col)`.
+- Always write outputs into fresh unique run directories under `outputs/` (ignored by Git); never overwrite prior results.
+- Store numeric truth in `.npy`/`.npz`; treat `.png` strictly as previews.
+
+## Verification
+
+Run from the repository root before committing:
+
+```powershell
+python -m compileall -q scene_generator decomposition examples tests
+python -m unittest discover -s tests -v
+python examples/generate_and_decompose.py configs/sensor_noise_test.yaml --output-dir outputs/_smoke_test
+```
+
+Remove `outputs/_smoke_test` after confirming the smoke test passes.
